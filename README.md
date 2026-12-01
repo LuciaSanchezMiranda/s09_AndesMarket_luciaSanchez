@@ -20,7 +20,7 @@ Copy-Item .env.example .env
 docker compose up --build
 ```
 
-Abre `http://localhost:8080`. Para borrar los contenedores y la base local: `docker compose down -v`. El `.env` no se versiona.
+Abre `http://localhost:8081`. Para borrar los contenedores y la base local: `docker compose down -v`. El `.env` no se versiona.
 
 ## AWS / EKS
 
@@ -52,3 +52,4 @@ Al terminar cada jornada ejecuta `terraform destroy` desde `infra/` y verifica q
 ## Video
 
 Pendiente de grabar: recorrido del ALB, prueba del HPA y explicación del pipeline. Agregar el enlace aquí al finalizar.
+
