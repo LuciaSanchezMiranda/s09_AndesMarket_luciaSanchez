@@ -1,0 +1,46 @@
+name: API build and deploy
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/api/**'
+      - 'k8s/20-api.yaml'
+      - '.github/workflows/api-deploy.yml'
+permissions:
+  id-token: write
+  contents: read
+env:
+  AWS_REGION: us-east-1
+  EKS_CLUSTER_NAME: andes-eks-lucia-sanchez
+  ECR_REPOSITORY: andes-market-api
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+      - uses: aws-actions/amazon-ecr-login@v2
+        id: login-ecr
+      - name: Build and push API image
+        env:
+          REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+          IMAGE_TAG: ${{ github.sha }}
+        run: |
+          docker build -t "$REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG" apps/api
+          docker push "$REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG"
+      - name: Install kubectl
+        uses: azure/setup-kubectl@v4
+      - name: Configure cluster access
+        run: |
+          aws eks update-kubeconfig --name "$EKS_CLUSTER_NAME" --region "$AWS_REGION"
+          kubectl config set-context --current --namespace=andes-prod
+      - name: Deploy API
+        env:
+          REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+          IMAGE_TAG: ${{ github.sha }}
+        run: |
+          kubectl set image deployment/api api="$REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG"
+          kubectl rollout status deployment/api --timeout=180s

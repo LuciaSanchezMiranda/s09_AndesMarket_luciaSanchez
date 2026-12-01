@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Andes Market | Catálogo</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <main class="shell">
+    <header><span class="eyebrow">TIENDA DE LOS ANDES</span><h1>Andes Market</h1><p>Productos para tu día a día, directo de nuestra tienda. <span id="app-version"></span></p></header>
+    <section class="panel">
+      <h2>Agregar producto</h2>
+      <form id="product-form">
+        <label>Nombre<input name="name" required maxlength="120" placeholder="Ej. Café de Chanchamayo"></label>
+        <label>Descripción<input name="description" maxlength="500" placeholder="Un detalle del producto"></label>
+        <label>Precio (S/) <input name="price" type="number" min="0" step="0.01" required placeholder="18.90"></label>
+        <button type="submit">Agregar al catálogo</button>
+      </form>
+      <p id="message" role="status"></p>
+    </section>
+    <section><div class="section-title"><h2>Catálogo</h2><button id="refresh" class="quiet" type="button">Actualizar</button></div><div id="products" class="products" aria-live="polite"></div></section>
+    <footer>Demo educativa · S09 AP7 · Andes Market</footer>
+  </main>
+  <script src="/app.js" defer></script>
+</body>
+</html>
+

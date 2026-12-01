@@ -1,0 +1,10 @@
+node_modules/
+.env
+.env.*
+!.env.example
+*.tfstate
+*.tfstate.*
+.terraform/
+*.tfplan
+.DS_Store
+Thumbs.db
