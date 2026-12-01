@@ -38,11 +38,12 @@ module "eks" {
   endpoint_public_access = true
   endpoint_private_access = true
   enable_irsa = true
+  enable_cluster_creator_admin_permissions = true
+  authentication_mode = "API_AND_CONFIG_MAP"
   addons = {
     coredns = { most_recent = true }
     kube-proxy = { most_recent = true }
     vpc-cni = { most_recent = true }
-    aws-ebs-csi-driver = { most_recent = true }
   }
   eks_managed_node_groups = {
     default = {
@@ -71,3 +72,4 @@ resource "aws_ecr_repository" "frontend" {
   image_scanning_configuration { scan_on_push = true }
   tags = local.tags
 }
+
