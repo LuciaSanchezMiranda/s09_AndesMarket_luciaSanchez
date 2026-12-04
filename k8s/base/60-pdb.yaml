@@ -1,0 +1,27 @@
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: api
+  namespace: andes-prod
+  labels:
+    app: api
+    Proyecto: AP7
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app: api
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: frontend
+  namespace: andes-prod
+  labels:
+    app: frontend
+    Proyecto: AP7
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app: frontend

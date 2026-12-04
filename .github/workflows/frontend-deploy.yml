@@ -1,0 +1,76 @@
+name: Frontend build and deploy
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/frontend/**'
+      - 'k8s/base/30-frontend.yaml'
+      - '.github/workflows/frontend-deploy.yml'
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: frontend-deploy-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: us-east-1
+  EKS_CLUSTER_NAME: andes-eks-lucia-sanchez
+  ECR_REPOSITORY: andes-market-frontend
+  NAMESPACE: andes-prod
+  IMAGE_TAG: ${{ github.sha }}-${{ github.run_attempt }}
+
+jobs:
+  deploy:
+    name: Build, push and rollout frontend
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configure AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          role-session-name: gha-frontend-${{ github.run_id }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Login to Amazon ECR
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build and push frontend image
+        env:
+          REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+        run: |
+          set -euo pipefail
+          docker build -t "$REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG" apps/frontend
+          docker push "$REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG"
+
+      - name: Install kubectl
+        uses: azure/setup-kubectl@v4
+        with:
+          version: v1.37.0
+
+      - name: Configure kubeconfig
+        run: |
+          set -euo pipefail
+          aws eks update-kubeconfig --name "$EKS_CLUSTER_NAME" --region "$AWS_REGION"
+
+      - name: Deploy frontend
+        env:
+          REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+        run: |
+          set -euo pipefail
+          kubectl -n "$NAMESPACE" set image deployment/frontend frontend="$REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG"
+          kubectl -n "$NAMESPACE" annotate deployment/frontend \
+            kubernetes.io/change-cause="GitHub Actions ${GITHUB_SHA} (run ${GITHUB_RUN_ID})" \
+            --overwrite
+          kubectl -n "$NAMESPACE" rollout status deployment/frontend --timeout=300s
+          kubectl -n "$NAMESPACE" get pods -o wide

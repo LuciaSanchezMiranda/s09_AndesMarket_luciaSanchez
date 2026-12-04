@@ -6,5 +6,8 @@ node_modules/
 *.tfstate.*
 .terraform/
 *.tfplan
+*.tfvars
+!*.tfvars.example
+docs/informe.html
 .DS_Store
 Thumbs.db

@@ -1,0 +1,35 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: andes-prod
+
+resources:
+  - ../../base
+
+images:
+  - name: REPLACE_WITH_API_IMAGE
+    newName: andes-market-api
+    newTag: local
+  - name: REPLACE_WITH_FRONTEND_IMAGE
+    newName: andes-market-frontend
+    newTag: local
+
+patches:
+  - target:
+      kind: StatefulSet
+      name: postgres
+    patch: |-
+      - op: replace
+        path: /spec/volumeClaimTemplates/0/spec/storageClassName
+        value: standard
+
+  - target:
+      kind: Ingress
+      name: andes-market
+    patch: |-
+      - op: replace
+        path: /spec/ingressClassName
+        value: nginx
+      - op: replace
+        path: /metadata/annotations
+        value: {}

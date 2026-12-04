@@ -1,0 +1,16 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: api-config
+  namespace: andes-prod
+  labels:
+    app: api
+    Proyecto: AP7
+    Alumno: Lucia-Sanchez-Miranda
+data:
+  DB_HOST: postgres
+  DB_PORT: "5432"
+  DB_NAME: andesmarket
+  DB_USER: andesapp
+  APP_VERSION: v1.0.0
+  NODE_ENV: production

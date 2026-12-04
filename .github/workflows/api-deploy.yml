@@ -1,46 +1,82 @@
 name: API build and deploy
+
 on:
   push:
     branches: [main]
     paths:
       - 'apps/api/**'
-      - 'k8s/20-api.yaml'
+      - 'k8s/base/20-api.yaml'
+      - 'k8s/base/10-config.yaml'
       - '.github/workflows/api-deploy.yml'
+  workflow_dispatch:
+
 permissions:
   id-token: write
   contents: read
+
+concurrency:
+  group: api-deploy-${{ github.ref }}
+  cancel-in-progress: false
+
 env:
   AWS_REGION: us-east-1
   EKS_CLUSTER_NAME: andes-eks-lucia-sanchez
   ECR_REPOSITORY: andes-market-api
+  NAMESPACE: andes-prod
+  IMAGE_TAG: ${{ github.sha }}-${{ github.run_attempt }}
+
 jobs:
   deploy:
+    name: Build, push and rollout API
     runs-on: ubuntu-latest
+    timeout-minutes: 25
+
     steps:
-      - uses: actions/checkout@v4
-      - uses: aws-actions/configure-aws-credentials@v4
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configure AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          role-session-name: gha-api-${{ github.run_id }}
           aws-region: ${{ env.AWS_REGION }}
-      - uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Login to Amazon ECR
         id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
       - name: Build and push API image
         env:
           REGISTRY: ${{ steps.login-ecr.outputs.registry }}
-          IMAGE_TAG: ${{ github.sha }}
         run: |
-          docker build -t "$REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG" apps/api
+          set -euo pipefail
+          docker build \
+            --build-arg APP_VERSION="${IMAGE_TAG}" \
+            -t "$REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG" \
+            apps/api
           docker push "$REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG"
+
       - name: Install kubectl
         uses: azure/setup-kubectl@v4
-      - name: Configure cluster access
+        with:
+          version: v1.37.0
+
+      - name: Configure kubeconfig
         run: |
+          set -euo pipefail
           aws eks update-kubeconfig --name "$EKS_CLUSTER_NAME" --region "$AWS_REGION"
-          kubectl config set-context --current --namespace=andes-prod
+
       - name: Deploy API
         env:
           REGISTRY: ${{ steps.login-ecr.outputs.registry }}
-          IMAGE_TAG: ${{ github.sha }}
         run: |
-          kubectl set image deployment/api api="$REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG"
-          kubectl rollout status deployment/api --timeout=180s
+          set -euo pipefail
+          kubectl -n "$NAMESPACE" set image deployment/api api="$REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG"
+          kubectl -n "$NAMESPACE" set env deployment/api APP_VERSION="$IMAGE_TAG"
+          kubectl -n "$NAMESPACE" annotate deployment/api \
+            kubernetes.io/change-cause="GitHub Actions ${GITHUB_SHA} (run ${GITHUB_RUN_ID})" \
+            --overwrite
+          kubectl -n "$NAMESPACE" rollout status deployment/api --timeout=300s
+          kubectl -n "$NAMESPACE" get pods -o wide
+          kubectl -n "$NAMESPACE" get hpa

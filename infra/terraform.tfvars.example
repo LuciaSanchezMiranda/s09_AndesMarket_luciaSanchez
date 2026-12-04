@@ -1,6 +1,28 @@
+aws_region  = "us-east-1"
 cluster_name = "andes-eks-lucia-sanchez"
+
 student_name = "Lucia Sanchez Miranda"
 student_slug = "lucia-sanchez"
-aws_region = "us-east-1"
+
 kubernetes_version = "1.37"
 node_instance_type = "t3.small"
+node_capacity_type = "ON_DEMAND"
+node_min_size     = 1
+node_desired_size = 2
+node_max_size     = 3
+node_disk_size    = 20
+
+# Restringe el endpoint público a tu IP si quieres mayor seguridad.
+cluster_endpoint_public_access_cidrs = ["0.0.0.0/0"]
+
+# Pipeline CI/CD: debe coincidir con owner/repo de GitHub.
+github_repository          = "LuciaSanchezMiranda/s09_AndesMarket_luciaSanchez"
+create_github_oidc_provider = true
+
+# Presupuesto: escribe tu correo antes de aplicar. Si lo dejas vacío,
+# Terraform no crea el AWS Budget y muestra una advertencia.
+budget_email     = ""
+budget_limit_usd = 10
+
+# Container Insights para enviar logs de la API a CloudWatch.
+enable_container_insights = true

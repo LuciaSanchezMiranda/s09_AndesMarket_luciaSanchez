@@ -4,5 +4,8 @@ metadata:
   name: andes-prod
   labels:
     app.kubernetes.io/part-of: andes-market
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/audit: restricted
+    pod-security.kubernetes.io/warn: restricted
     Proyecto: AP7
     Alumno: Lucia-Sanchez-Miranda
